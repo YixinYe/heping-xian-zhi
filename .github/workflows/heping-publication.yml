@@ -1,0 +1,43 @@
+name: Publish verified Heping GPT edition
+on:
+  push:
+    branches: ['publish/gpt-v*']
+    paths: ['tools/gpt-publication/request.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: heping-gpt-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'YixinYe/heping-xian-zhi' && startsWith(github.ref, 'refs/heads/publish/gpt-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact staged editorial branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate authorized scope
+        shell: bash
+        run: python3 tools/gpt-publication/request.py
+      - name: Install rendering dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk pandoc poppler-utils python3-venv
+          python3 -m venv "$RUNNER_TEMP/hp-gpt-venv"
+          "$RUNNER_TEMP/hp-gpt-venv/bin/pip" install --disable-pip-version-check 'PyMuPDF==1.26.6' 'fonttools==4.61.1'
+          printf '%s\n' "$RUNNER_TEMP/hp-gpt-venv/bin" >> "$GITHUB_PATH"
+      - name: Build and verify the complete edition
+        shell: bash
+        run: bash tools/gpt-publication/build.sh
+      - name: Publish checked downloads without changing main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/gpt-publication/publish.sh
+

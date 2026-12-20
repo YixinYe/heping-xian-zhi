@@ -1,0 +1,8 @@
+{
+  "version": "v1.1.0",
+  "base": "REPLACE_WITH_CURRENT_MAIN_SHA",
+  "status": "not-approved",
+  "source_sha256": "REPLACE_AFTER_REVIEW",
+  "coverage_sha256": "REPLACE_AFTER_REVIEW"
+}
+
