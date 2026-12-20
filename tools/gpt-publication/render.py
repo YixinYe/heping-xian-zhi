@@ -128,6 +128,23 @@ def check(output,placements,title):
             if published.alpha: published=fitz.Pixmap(published,0)
             if source.alpha: source=fitz.Pixmap(source,0)
             assert published.samples==source.samples,(output,file,i,"image pixels differ")
+def fill_contents(book,toc):
+    contents=book[1]
+    chapters=[(title,target,vol) for level,title,target,vol in toc if level==2]
+    assert len(chapters)==26
+    for idx,(title,target,vol) in enumerate(chapters):
+        y=68+20*idx
+        area=fitz.Rect(43,y-12,W-42,y+4)
+        assert fitz.Rect(40,45,W-40,H-42).contains(area)
+        contents.insert_text((45,y),vol+"　"+title,fontname="label",fontsize=11,color=INK)
+        contents.insert_text((W-61,y),str(target),fontname="label",fontsize=10,color=ACCENT)
+        contents.insert_link({"kind":fitz.LINK_GOTO,"from":area,"page":target-1})
+def verify_navigation(book):
+    expected=sorted(r[2]-1 for r in book.get_toc() if r[0]==2)
+    links=book[1].get_links()
+    assert len(expected)==len(links)==26,(len(expected),len(links))
+    assert sorted(link["page"] for link in links)==expected
+    assert all(fitz.Rect(40,45,W-40,H-42).contains(link["from"]) for link in links)
 def main():
     args=argparse.ArgumentParser()
     args.add_argument("output",type=Path)
@@ -170,20 +187,14 @@ def main():
             d.close()
         if not a.sample:
             assert total==414,total
-            contents=book[1]
-            for level,title,target,vol in toc:
-                if level==1: continue
-                idx=sum(1 for row in toc if row[0]==2 and row[2]<target)
-                y=68+20*idx
-                contents.insert_text((45,y),vol+"　"+title,fontname="label",fontsize=11,color=INK)
-                contents.insert_text((W-61,y),str(target),fontname="label",fontsize=10,color=ACCENT)
-                contents.insert_link({"kind":fitz.LINK_GOTO,"from":fitz.Rect(43,y-12,W-42,y+4),"page":target-1})
+            fill_contents(book,toc)
             book.set_toc([list(row[:3]) for row in toc])
             a.output.parent.mkdir(parents=True,exist_ok=True)
             save(book,a.output)
             with fitz.open(a.output) as b:
                 assert len(b.get_toc())>=61 and len(b)>414
                 assert sum(len(p.get_images()) for p in b)==414
+                verify_navigation(b)
                 print(f"Consolidated copy {len(b)} pages, {len(b.get_toc())} bookmarks, {total} original images")
         book.close()
 if __name__=="__main__":
