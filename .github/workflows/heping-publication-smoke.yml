@@ -14,7 +14,7 @@ jobs:
       - name: Load exact publication configuration and unchanged v1.0.0 text
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: c2d24ee3e2faff05ee1dfc76a71fa5fe4d049b18
+          ref: 5b643cbb9a7b7253dd78f9b4ebf6e44749078bc2
           persist-credentials: false
           fetch-depth: 1
       - name: Check publishing is refused without reviewed inputs
@@ -44,4 +44,12 @@ jobs:
           set -euo pipefail
           cd "$HEPING_BUILD/release"
           sha256sum -c SHA256SUMS
+          python3 - <<'PY'
+          import fitz
+          with fitz.open('heping-xian-zhi-annotated.pdf') as book:
+              links=book[1].get_links()
+              if len(links) != 26 or any(x['kind'] != fitz.LINK_GOTO for x in links):
+                  raise RuntimeError('Expected 26 chapter links on the printed contents')
+              print('Verified 26 chapter jumps in the printed contents')
+          PY
           echo 'Read-only rehearsal. No branch, tag, or release written.' >> "$GITHUB_STEP_SUMMARY"
