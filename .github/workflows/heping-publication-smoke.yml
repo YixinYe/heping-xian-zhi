@@ -1,0 +1,47 @@
+name: Rehearse Heping edition build without publishing
+on:
+  push:
+    branches: ["proof/gpt-v1.1.0"]
+    paths: [".github/workflows/heping-publication-smoke.yml"]
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    if: github.repository == 'YixinYe/heping-xian-zhi' && github.ref == 'refs/heads/proof/gpt-v1.1.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Load exact publication configuration and unchanged v1.0.0 text
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c2d24ee3e2faff05ee1dfc76a71fa5fe4d049b18
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check publishing is refused without reviewed inputs
+        run: |
+          set -euo pipefail
+          test ! -e tools/gpt-publication/request.json
+          if python3 tools/gpt-publication/request.py; then
+            echo 'Unsafe: candidate accepted without request.'
+            exit 1
+          fi
+      - name: Set up B5 Chinese rendering tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk pandoc poppler-utils python3-venv
+          python3 -m venv "$RUNNER_TEMP/hp-rehearsal"
+          "$RUNNER_TEMP/hp-rehearsal/bin/pip" install --disable-pip-version-check 'PyMuPDF==1.26.6' 'fonttools==4.61.1'
+          printf '%s\n' "$RUNNER_TEMP/hp-rehearsal/bin" >> "$GITHUB_PATH"
+      - name: Rehearse all formats, chapter images, and site with the old source
+        run: |
+          set -euo pipefail
+          python3 tools/gpt-publication/merge_book.py
+          printf '%s\n' '{"version":"v1.0.0"}' > tools/gpt-publication/request.json
+          GITHUB_SHA="$(git rev-parse HEAD)" bash tools/gpt-publication/build.sh
+      - name: Report verification only
+        run: |
+          set -euo pipefail
+          cd "$HEPING_BUILD/release"
+          sha256sum -c SHA256SUMS
+          echo 'Read-only rehearsal. No branch, tag, or release written.' >> "$GITHUB_STEP_SUMMARY"
