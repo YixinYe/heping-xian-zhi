@@ -1,0 +1,22 @@
+name: Check Heping publication inputs
+on:
+  push:
+    branches: ["proof/gpt-v1.1.0"]
+    paths: [".github/workflows/heping-publication-preflight.yml"]
+permissions:
+  contents: read
+jobs:
+  source-check:
+    if: github.repository == 'YixinYe/heping-xian-zhi' && github.ref == 'refs/heads/proof/gpt-v1.1.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify v1.0.0 source bits and edition layout
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 --max-time 120 'https://github.com/YixinYe/heping-xian-zhi/releases/download/v1.0.0/heping-xian-zhi-facsimile.pdf' -o source.pdf
+          printf '%s  %s\n' 0012db02b30d2563f87f682d5d4a0c00e92dd66aebf1307a08d0928841b4e1bf source.pdf | sha256sum -c -
+          test "$(head -c 5 source.pdf)" = '%PDF-'
+          curl -fsSL --retry 2 --max-time 120 'https://github.com/YixinYe/heping-xian-zhi/releases/download/v1.0.0/heping-xian-zhi-annotated.pdf' -o old-edition.pdf
+          printf '%s  %s\n' 57d1f6cb96443a65f09bfcea362728b50f3030d0ed5bb24c2f2212875f79be2e old-edition.pdf | sha256sum -c -
+          test "$(head -c 5 old-edition.pdf)" = '%PDF-'
