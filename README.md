@@ -11,7 +11,7 @@
 - **网页阅读**：[《乾隆和平县志》在线阅读](https://yixinye.github.io/heping-xian-zhi/) · [本地预览](DEPLOY.md)。
 - **GPT 译注**：[分章目录](GPT/md/目录.md) · [Markdown 合订本](GPT/md/乾隆和平县志.md) · [分章 PDF](GPT/pdf/README.md)。
 - **底本与原书影像**：[底本与校勘](GPT/md/底本与校勘.md) · [原始参考资料](sources/README.md)。
-- **合订 PDF**和**原书影像 PDF**：[下载发行版](https://github.com/YixinYe/heping-xian-zhi/releases/tag/v1.0.0)。
+- **合订 PDF**和**原书影像 PDF**：[下载发行版](https://github.com/YixinYe/heping-xian-zhi/releases/tag/v1.1.0)。
 
 ## 译本说明
 
